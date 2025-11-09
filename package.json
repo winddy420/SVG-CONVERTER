@@ -1,0 +1,18 @@
+{
+  "name": "svg-converter",
+  "version": "1.0.0",
+  "description": "Local-first batch raster-to-vector playground inspired by Vector Magic. Drop a folder full of JPG/PNG/WebP files, tune the conversion knobs, and edit the resulting SVG layers directly in the browser—no installs, no uploads.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "imagetracerjs": "^1.2.6",
+    "jszip": "^3.10.1",
+    "potrace-wasm": "^1.0.4"
+  }
+}

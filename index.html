@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Batch Converter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>SVG Batch Converter</h1>
+        <p>Drop multiple JPG/PNG images, tune vectorization, and edit the SVG layers before exporting.</p>
+      </div>
+      <button id="resetApp" type="button" class="ghost">Reset Session</button>
+    </header>
+
+    <section class="panel">
+      <h2>Batch Input</h2>
+      <div class="uploader" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" multiple />
+        <p>Click or drop JPG/PNG/WebP images.</p>
+      </div>
+      <div class="uploader-actions">
+        <button id="convertAll" type="button">Convert Selected</button>
+        <span id="queueInfo">No files queued.</span>
+      </div>
+    </section>
+
+    <section class="panel" id="queuePanel">
+      <div class="panel-head">
+        <h2>Queue & Results</h2>
+        <div class="panel-actions">
+          <label class="toggle">
+            <input type="checkbox" id="livePreviewToggle" checked />
+            <span>Live previews</span>
+          </label>
+          <button id="exportAll" class="ghost" type="button">Export All SVG</button>
+        </div>
+      </div>
+      <div id="jobs" class="jobs"></div>
+    </section>
+  </div>
+
+  <div class="export-modal" id="exportModal" hidden>
+    <div class="export-panel">
+      <h3>Export Formats</h3>
+      <form id="exportForm" class="export-grid">
+        <label><input type="checkbox" name="formats" value="svg" checked /> SVG</label>
+        <label><input type="checkbox" name="formats" value="png" /> PNG</label>
+        <label><input type="checkbox" name="formats" value="jpg" /> JPG</label>
+        <label><input type="checkbox" name="formats" value="eps" /> EPS</label>
+        <label><input type="checkbox" name="formats" value="dxf" /> DXF</label>
+      </form>
+      <p class="export-hint">A ZIP containing subfolders per format will be generated.</p>
+      <div class="export-spinner" data-export-spinner hidden>
+        <span class="spinner"></span>
+        <span>Preparing files…</span>
+      </div>
+      <div class="export-actions">
+        <button type="button" data-export="confirm">Download ZIP</button>
+        <button type="button" class="ghost" data-export="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <template id="jobTemplate">
+    <article class="job" data-state="pending">
+      <div class="job-head">
+        <div>
+          <h3 class="job-title"></h3>
+          <p class="job-meta"></p>
+        </div>
+      </div>
+      <div class="job-body">
+        <div class="preview result">
+          <div class="vector-toolbar">
+            <div>
+              <h4>Vector</h4>
+              <p class="vector-hint">Adjust sliders to re-trace instantly.</p>
+            </div>
+            <div class="vector-controls">
+              <button type="button" data-action="toggle-original" class="ghost">View Original</button>
+              <label class="zoom-control">
+                <span>Zoom</span>
+                <output data-zoom-output>100%</output>
+                <input type="range" data-zoom-control min="50" max="300" value="100" />
+              </label>
+              <div class="vector-actions">
+                <button type="button" data-action="download" class="ghost">Download SVG</button>
+                <button type="button" data-action="revector" class="accent">Show Tuner</button>
+              </div>
+            </div>
+          </div>
+          <div class="vector-pane">
+            <div class="vector-preview">
+              <div class="vector-stage">
+                <div class="svg-host"></div>
+                <div class="original-overlay" hidden>
+                  <div class="original-card">
+                    <div class="overlay-head">
+                      <h5>Original</h5>
+                      <button type="button" class="ghost" data-action="close-original">Close</button>
+                    </div>
+                    <canvas class="original-canvas"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="job-tuner" hidden>
+          <h4>Tune This Image</h4>
+          <div class="tuner-grid">
+            <label class="tuner-control" data-engine-scope="all">
+              <div class="tuner-meta">
+                <span>Engine</span>
+                <output data-tune-output="engine">ImageTracer</output>
+              </div>
+              <select data-tune="engine">
+                <option value="imagetracer">ImageTracer</option>
+                <option value="potrace">Potrace</option>
+              </select>
+            </label>
+            <label class="tuner-control" data-engine-scope="imagetracer">
+              <div class="tuner-meta">
+                <span>Colors</span>
+                <output data-tune-output="colors">8</output>
+              </div>
+              <input type="range" data-tune="colors" min="2" max="32" value="8" />
+            </label>
+            <label class="tuner-control" data-engine-scope="all">
+              <div class="tuner-meta">
+                <span>Blur</span>
+                <output data-tune-output="blur">1 px</output>
+              </div>
+              <input type="range" data-tune="blur" min="0" max="8" step="0.5" value="1" />
+            </label>
+            <label class="tuner-control" data-engine-scope="imagetracer">
+              <div class="tuner-meta">
+                <span>Detail</span>
+                <output data-tune-output="detail">25 px</output>
+              </div>
+              <input type="range" data-tune="detail" min="1" max="300" step="1" value="25" />
+            </label>
+            <label class="tuner-control" data-engine-scope="imagetracer">
+              <div class="tuner-meta">
+                <span>Smoothing</span>
+                <output data-tune-output="smoothing">1.25</output>
+              </div>
+              <input type="range" data-tune="smoothing" min="0" max="500" step="0.5" value="1.25" />
+            </label>
+            <label class="tuner-control" data-engine-scope="potrace">
+              <div class="tuner-meta">
+                <span>Threshold</span>
+                <output data-tune-output="potraceThreshold">180</output>
+              </div>
+              <input type="range" data-tune="potraceThreshold" min="0" max="255" value="180" />
+            </label>
+            <label class="tuner-control" data-engine-scope="all">
+              <div class="tuner-meta">
+                <span>Max Dimension</span>
+                <output data-tune-output="maxDimension">1024 px</output>
+              </div>
+              <input type="range" data-tune="maxDimension" min="256" max="102400" step="128" value="1024" />
+            </label>
+          </div>
+        </div>
+      </div>
+      <footer class="job-footer">
+        <div class="status-pill">Ready</div>
+        <div class="job-stats"></div>
+      </footer>
+    </article>
+  </template>
+
+  <script src="imagetracer.js"></script>
+  <script src="jszip.min.js"></script>
+  <script src="potrace-wasm.js"></script>
+  <script src="potrace-wrapper.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
